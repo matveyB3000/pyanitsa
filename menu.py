@@ -2,11 +2,10 @@ import pygame as p
 import spritePro as s
 from page_type import PageType
 from card_type import CardRank
-from message_bus import min_card_change
+from message_bus import min_card_change , start_game
 import config
 
-
-def change_scene_game():
+def change_scene_game(**kwargs):
     s.debug_log("GAME", [255, 255, 255])
     s.scene.set_scene_by_name(PageType.GAME)
 
@@ -20,6 +19,7 @@ class Menu(s.Scene):
         super().__init__()
         min_card_change.connect(self.min_card_change)
         min_card_change.connect(test)
+        start_game.connect(change_scene_game)
         self.title_text = s.TextSprite(
             "Пьяница", 128, pos=(s.WH_C.x, 20), anchor=s.Anchor.MID_TOP, scene=self
         )
@@ -31,7 +31,9 @@ class Menu(s.Scene):
             scene=self,
         )
 
-        self.play_button = s.Button("", (200, 100), s.WH_C, "Играть", scene=self)
+        self.play_button = s.Button(
+            "", (200, 100), s.WH_C, "Играть", scene=self
+        ).on_click(lambda:start_game.send(route="all",net = s.multiplayer_ctx))
         self.play_button.set_rect_shape((200, 100), border_radius=12)
 
         self.min_card_buttons = [
@@ -56,23 +58,22 @@ class Menu(s.Scene):
             "туз", 24, (255, 255, 255), (s.WH_C.x, s.WH_C.y + 250), scene=self
         )
 
-        self.play_button.on_click(change_scene_game)
-
     def update(self, dt):
         self.min_card_text.text = config.min_card.name
 
-    def min_card_change(self, is_up):
+    def min_card_change(self,**kwargs):
+        is_up = kwargs.get("is_up")
         s.debug_log("min card chnfe")
         s.debug_log(f"было {config.min_card.name}")
         num_card = config.min_card.value
-        num_card += 1 if is_up  else -1
-        if num_card < CardRank.TWO.value or num_card> CardRank.ACE.value:
+        num_card += 1 if is_up else -1
+        if num_card < CardRank.TWO.value or num_card > CardRank.ACE.value:
             return
         config.min_card = CardRank(num_card)
         s.debug_log(f"стало {config.min_card.name}")
-        
-    def _event_sender(self,is_up:bool):
-        min_card_change.send(is_up = is_up)
+
+    def _event_sender(self, is_up: bool):
+        min_card_change.send(is_up=is_up,route="all",net=s.multiplayer_ctx)
         s.debug_log("событие отправлено")
 
     # def min_card_change(self, is_up: bool):
