@@ -1,5 +1,5 @@
 from card_type import CardType, CardRank
-from random import shuffle
+import spritePro as s
 from card import Card
 from typing import Optional
 
@@ -13,7 +13,7 @@ class Deck:
         self.current_cards = list(self._all_cards)
 
     def shuffle(self):
-        shuffle(self.current_cards)
+        s.multiplayer_ctx.random.shuffle(self.current_cards)
 
     def get_card(self) -> Optional[Card]:
         if self.current_cards.__len__() > 0:

@@ -29,6 +29,10 @@ class Game(s.Scene):
         self.pos2_hand = (s.WH_C.x, s.WH.y - 200)
         step.connect(self.step)
         step.connect(test)
+        my_color = (100, 255, 100) if s.multiplayer_ctx.is_host else (255, 255, 255)
+        other_color = (
+            (100, 255, 100) if not s.multiplayer_ctx.is_host else (255, 255, 255)
+        )
 
         self.deck_cards1 = []
         self.deck_cards2 = []
@@ -36,30 +40,41 @@ class Game(s.Scene):
         super().__init__()
         self.t_count_hand1 = s.TextSprite(
             "рука 1 ", 64, pos=(20, 20), anchor=s.Anchor.TOP_LEFT, scene=self
-        )
+        ).set_color(my_color)
         self.t_count_hand2 = s.TextSprite(
             "2 ruka",
             64,
             pos=s.WH + p.Vector2(-20, -20),
             anchor=s.Anchor.BOTTOM_RIGHT,
             scene=self,
-        )
+        ).set_color(other_color)
+
         self.player1_button = s.Button(
             "",
             (202, 300),
             self.pos1_hand,
             "",
-            on_click=lambda: step.send(is_first_player=True),
             scene=self,
         )
+        if s.multiplayer_ctx.is_host:
+            self.player1_button.on_click(
+                lambda: step.send(
+                    is_first_player=True, route="all", net=s.multiplayer_ctx
+                )
+            )
         self.player2_button = s.Button(
             "",
             (202, 300),
             self.pos2_hand,
             "",
-            on_click=lambda: step.send(is_first_player=False),
             scene=self,
         )
+        if not s.multiplayer_ctx.is_host:
+            self.player2_button.on_click(
+                lambda: step.send(
+                    is_first_player=False, route="all", net=s.multiplayer_ctx
+                )
+            )
         self.player1_button.alpha = 0
         self.player2_button.alpha = 0
 
@@ -92,7 +107,8 @@ class Game(s.Scene):
             card = self.deck.get_card()
             counter += 1
 
-    def step(self, is_first_player: bool):
+    def step(self, **kwargs):
+        is_first_player: bool = kwargs.get("is_first_player")
         if (
             self.is_anim
             or (self.player1_cards.__len__() == 0 and is_first_player)
@@ -127,22 +143,28 @@ class Game(s.Scene):
         s.debug_log("battle")
         card1 = self.deck_cards1[-1].card
         card2 = self.deck_cards2[-1].card
-        if card1 == card2  and self.player1_cards.__len__()!=0 and self.player2_cards.__len__()!=0:
+        if (
+            card1 == card2
+            and self.player1_cards.__len__() != 0
+            and self.player2_cards.__len__() != 0
+        ):
             return
         s.Timer(1, self._move_to_winner)
         self.is_anim = True
 
     def _move_to_winner(self):
-        
-        card1:Card = self.deck_cards1[-1].card
-        card2:Card = self.deck_cards2[-1].card
 
-        s.debug_log_custom("[BATTLE]",f"{card1.rank.name} {card2.rank.name}",(255,200,200))
-        is_first_win = card1>card2
+        card1: Card = self.deck_cards1[-1].card
+        card2: Card = self.deck_cards2[-1].card
+
+        s.debug_log_custom(
+            "[BATTLE]", f"{card1.rank.name} {card2.rank.name}", (255, 200, 200)
+        )
+        is_first_win = card1 > card2
         player_cards = self.player1_cards if is_first_win else self.player2_cards
         s.debug_log(f"выиграл{is_first_win}")
         final_pos = self.pos1_hand if is_first_win else self.pos2_hand
-        s.debug_log_custom("[BATTLE]",f"карты ушли в {final_pos}",[0,255,0])
+        s.debug_log_custom("[BATTLE]", f"карты ушли в {final_pos}", [0, 255, 0])
         cards = self.deck_cards1 + self.deck_cards2
         for i, cardView in enumerate(cards):
             player_cards.append(cardView)
