@@ -14,4 +14,4 @@ def multiplayer_main(net:s.NetClient,role:str):
     
 
 if __name__ == "__main__":
-    s.networking.run()
+    s.networking.run(use_lobby=True)
